@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bedrock Offsets Extractor — Offsets4You</title>
+<meta name="description" content="The first automatic offset extractor for Minecraft Bedrock on Android. Runs fully offline on your phone and exports clean, versioned JSON.">
+<meta name="theme-color" content="#1c110e">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⬢</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#1c110e; --panel:#2a1a15; --line:#4a2f27; --ink:#f4e8d6; --mute:#b9a48d;
+  --amber:#ffb400; --amber-soft:#ffe08a; --amber-deep:#c98600;
+  --display:"Bricolage Grotesque","Trebuchet MS",sans-serif;
+  --body:"Instrument Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+  color-scheme:dark;
+}
+*{box-sizing:border-box;margin:0}
+html{scroll-behavior:smooth;scroll-padding-top:72px}
+body{background:var(--bg);color:var(--ink);font:400 1.0625rem/1.65 var(--body);-webkit-font-smoothing:antialiased}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--amber);outline-offset:3px;border-radius:4px}
+.wrap{width:min(1120px,100% - 2.5rem);margin-inline:auto}
+h1,h2,h3{font-family:var(--display);line-height:1.05;letter-spacing:-.025em}
+h2{font-size:clamp(2rem,4.6vw,3.25rem);font-weight:800;max-width:18ch}
+p{max-width:62ch}
+section{padding:clamp(4rem,9vw,7.5rem) 0;border-top:1px solid var(--line)}
+.lede{color:var(--mute);margin-top:1.1rem}
+
+/* nav */
+header{position:sticky;top:0;z-index:20;background:rgba(28,17,14,.88);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+nav{display:flex;align-items:center;justify-content:space-between;height:64px}
+.brand{display:flex;align-items:center;gap:.6rem;font:800 1.15rem var(--display);text-decoration:none;letter-spacing:-.02em}
+.brand svg{width:26px;height:26px}
+nav ul{display:flex;gap:1.6rem;list-style:none;padding:0}
+nav ul a{text-decoration:none;color:var(--mute);font-size:.95rem;font-weight:500}
+nav ul a:hover{color:var(--ink)}
+@media(max-width:720px){nav ul{display:none}}
+
+/* buttons */
+.btn{display:inline-flex;align-items:center;gap:.6rem;padding:.85rem 1.4rem;border-radius:999px;font:600 1rem var(--body);text-decoration:none;border:1.5px solid var(--amber);cursor:pointer}
+.btn.primary{background:var(--amber);color:#2a1700}
+.btn.primary:hover{background:var(--amber-soft)}
+.btn.ghost{color:var(--amber-soft)}
+.btn.ghost:hover{background:rgba(255,180,0,.1)}
+.btn[disabled]{background:transparent;color:var(--amber-soft);border-style:dashed;cursor:not-allowed;opacity:.9}
+
+/* hero */
+.hero{border-top:0;padding-top:clamp(3rem,7vw,5.5rem);overflow:hidden}
+.hero .grid{display:grid;grid-template-columns:1.05fr .95fr;gap:clamp(2rem,5vw,4.5rem);align-items:center}
+h1{font-size:clamp(2.7rem,7vw,5.6rem);font-weight:800}
+h1 em{font-style:normal;color:var(--amber)}
+.hero p{font-size:1.2rem;color:var(--mute);margin-top:1.4rem}
+.cta{display:flex;flex-wrap:wrap;gap:.8rem;margin-top:2rem}
+.meta{margin-top:1.4rem;color:var(--mute);font-size:.92rem}
+@media(max-width:900px){.hero .grid{grid-template-columns:1fr}}
+
+/* scan card */
+.scan{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:1.1rem;font-family:var(--mono);font-size:.78rem;box-shadow:0 30px 80px -30px #000}
+.scan-top{display:flex;justify-content:space-between;color:var(--mute);padding:.2rem .3rem .9rem;border-bottom:1px solid var(--line)}
+.rows{padding:.8rem .3rem;display:grid;gap:.3rem;min-height:15.5rem;align-content:start}
+.row{display:flex;justify-content:space-between;gap:1rem;color:#8d765f;white-space:nowrap;overflow:hidden}
+.row .name{color:var(--amber-soft);overflow:hidden;text-overflow:ellipsis}
+.row.done .raw{color:var(--mute)}
+.bar{height:6px;border-radius:9px;background:var(--line);overflow:hidden;margin:.4rem .3rem .2rem}
+.bar i{display:block;height:100%;width:0;background:var(--amber);border-radius:9px;transition:width .5s}
+.scan-foot{display:flex;justify-content:space-between;padding:.5rem .3rem 0;color:var(--mute)}
+.scan-foot b{color:var(--amber);font-weight:500}
+
+/* output */
+.split{display:grid;grid-template-columns:1fr 1fr;gap:clamp(2rem,5vw,4rem);margin-top:3rem;align-items:start}
+@media(max-width:860px){.split{grid-template-columns:1fr}}
+pre{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:1.3rem;font:400 .82rem/1.75 var(--mono);color:var(--mute);overflow-x:auto}
+pre b{color:var(--amber-soft);font-weight:500}
+.cats{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:1.4rem}
+.cats span{border:1px solid var(--line);border-radius:999px;padding:.25rem .8rem;font-size:.88rem;color:var(--mute)}
+.facts{display:grid;gap:1.4rem;margin-top:1.8rem;list-style:none;padding:0}
+.facts li{padding-left:1.2rem;border-left:3px solid var(--amber)}
+.facts strong{display:block;font:800 1.1rem var(--display);letter-spacing:-.01em}
+.facts span{color:var(--mute)}
+
+/* steps */
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--line);border:1px solid var(--line);border-radius:18px;overflow:hidden;margin-top:3rem}
+.steps div{background:var(--bg);padding:2rem 1.6rem}
+.steps h3{font-size:1.5rem;margin:.6rem 0 .5rem}
+.steps p{color:var(--mute)}
+.steps .n{font:500 .9rem var(--mono);color:var(--amber)}
+@media(max-width:760px){.steps{grid-template-columns:1fr}}
+
+/* privacy */
+.big{font:800 clamp(2.4rem,6vw,4.6rem)/1 var(--display);letter-spacing:-.03em;max-width:16ch}
+.big u{text-decoration-color:var(--amber);text-decoration-thickness:.07em;text-underline-offset:.12em}
+
+/* pricing */
+.plans{display:grid;grid-template-columns:1fr 1fr;gap:1.2rem;margin-top:3rem}
+@media(max-width:760px){.plans{grid-template-columns:1fr}}
+.plan{border:1px solid var(--line);border-radius:20px;padding:2rem;display:flex;flex-direction:column;gap:1rem;background:var(--panel)}
+.plan.pro{border-color:var(--amber);background:linear-gradient(180deg,#33201a,var(--panel))}
+.plan h3{font-size:1.6rem}
+.price{font:800 3rem/1 var(--display);letter-spacing:-.03em}
+.price small{font:500 1rem var(--body);color:var(--mute);letter-spacing:0}
+.plan ul{list-style:none;padding:0;display:grid;gap:.55rem;color:var(--mute);flex:1}
+.plan li::before{content:"✓";color:var(--amber);margin-right:.6rem;font-weight:700}
+
+/* faq */
+details{border-bottom:1px solid var(--line);padding:1.2rem 0;max-width:760px}
+summary{cursor:pointer;font:600 1.15rem var(--body);list-style:none;display:flex;justify-content:space-between;gap:1rem}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"+";color:var(--amber);font-size:1.5rem;line-height:1}
+details[open] summary::after{content:"−"}
+details p{color:var(--mute);margin-top:.7rem}
+.faq{margin-top:2rem}
+
+footer{border-top:1px solid var(--line);padding:3rem 0;color:var(--mute);font-size:.9rem}
+footer .wrap{display:grid;gap:1rem}
+footer a{color:var(--amber-soft)}
+.links{display:flex;gap:1.4rem;flex-wrap:wrap}
+
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.bar i{transition:none}}
+</style>
+</head>
+<body>
+<header>
+  <nav class="wrap" aria-label="Main">
+    <a class="brand" href="#top"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2l12 7v14l-12 7L4 23V9z" fill="#ffb400"/><path d="M16 9l6 3.5v7L16 23l-6-3.5v-7z" fill="#ffe08a"/></svg>Offsets4You</a>
+    <ul>
+      <li><a href="#output">Output</a></li>
+      <li><a href="#how">How it works</a></li>
+      <li><a href="#privacy">Privacy</a></li>
+      <li><a href="#get">Get it</a></li>
+      <li><a href="#faq">FAQ</a></li>
+    </ul>
+  </nav>
+</header>
+
+<main id="top">
+<section class="hero">
+  <div class="wrap grid">
+    <div>
+      <h1>Every update moves everything. <em>Find it again</em> in minutes.</h1>
+      <p>Bedrock Offsets Extractor reads your Minecraft APK on your phone and hands back sorted, versioned offsets as JSON. No reverse engineering, no desktop, no waiting on someone else.</p>
+      <div class="cta">
+        <button class="btn primary" disabled aria-disabled="true">Coming soon</button>
+        <a class="btn ghost" href="https://github.com/Offsets4You">Browse the free archive</a>
+      </div>
+      <p class="meta">Android 9+ · arm64 · works fully offline</p>
+    </div>
+    <div class="scan" id="scan" role="img" aria-label="Animated example of the app turning raw bytes into named offsets">
+      <div class="scan-top"><span>libminecraftpe.so</span><span id="pct">0%</span></div>
+      <div class="rows" id="rows"></div>
+      <div class="bar"><i id="fill"></i></div>
+      <div class="scan-foot"><span>Sample output</span><b id="count">0 found</b></div>
+    </div>
+  </div>
+</section>
+
+<section id="output">
+  <div class="wrap">
+    <h2>One ZIP. Everything sorted.</h2>
+    <p class="lede">A scan produces a single archive named for your game version. Each category gets its own file, so you load only what your project needs.</p>
+    <div class="split">
+<pre aria-label="Example archive layout">BEDROCK_OFFSETS_<b>1.26.60.4</b>.zip
+├── README.txt
+├── manifest.json
+├── JNI/
+│   └── JNI_OFFSETS_1.26.60.4.json
+└── InternalCPP/
+    ├── ACTOR_ENTITY
+    ├── BLOCK_PLACEMENT
+    ├── CLIENT_GAME
+    ├── COMBAT
+    ├── NETWORK_PACKETS
+    ├── RENDERING
+    ├── UI_SCREENS
+    ├── WORLD_LEVEL
+    └── … 19+ categories</pre>
+      <div>
+        <ul class="facts">
+          <li><strong>Names, addresses and signatures</strong><span>Each entry carries its offset and a byte pattern, so you can re-find it after the next update.</span></li>
+          <li><strong>Build identity included</strong><span>The library’s SHA-256 and build ID are stored, so a loader can refuse offsets from the wrong build.</span></li>
+          <li><strong>Checksummed manifest</strong><span>Every file is listed with its size and SHA-256. Nothing is silently missing.</span></li>
+          <li><strong>Honest gaps</strong><span>If a signature isn’t found in a build, it’s marked as missing instead of guessed.</span></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="how">
+  <div class="wrap">
+    <h2>Three taps from APK to offsets.</h2>
+    <div class="steps">
+      <div><span class="n">1</span><h3>Pick your APK</h3><p>Choose the Minecraft Bedrock APK already on your device.</p></div>
+      <div><span class="n">2</span><h3>Run the scan</h3><p>A native engine streams through the file in parallel and cross-checks every result.</p></div>
+      <div><span class="n">3</span><h3>Share the ZIP</h3><p>Save it, send it to your PC, or drop it straight into your project.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="privacy">
+  <div class="wrap">
+    <p class="big">Your APK never leaves <u>your phone</u>.</p>
+    <ul class="facts" style="margin-top:2.5rem;max-width:720px">
+      <li><strong>No internet permission</strong><span>The app can’t upload anything because it isn’t allowed to connect.</span></li>
+      <li><strong>Read-only, never executed</strong><span>The game library is only read. It is never run or modified.</span></li>
+      <li><strong>Built for huge files</strong><span>Streaming keeps memory use flat, so multi-gigabyte APKs scan fine on a tablet.</span></li>
+    </ul>
+  </div>
+</section>
+
+<section id="get">
+  <div class="wrap">
+    <h2>Free archive. Full app.</h2>
+    <p class="lede">Grab ready-made offsets for free, or generate your own for any version the moment it drops.</p>
+    <div class="plans">
+      <div class="plan">
+        <h3>Offsets archive</h3>
+        <div class="price">Free</div>
+        <ul><li>Offsets for supported versions</li><li>Same JSON format as the app</li><li>Community-checked fixes</li></ul>
+        <a class="btn ghost" href="https://github.com/Offsets4You">View on GitHub</a>
+      </div>
+      <div class="plan pro">
+        <h3>Extractor app</h3>
+        <div class="price">$20 <small>one-time</small></div>
+        <ul><li>Generate offsets for any version, yourself</li><li>Fully offline, no account</li><li>Updates for new Minecraft releases</li><li>Full categorized export</li></ul>
+        <button class="btn primary" disabled aria-disabled="true">Coming soon</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="faq">
+  <div class="wrap">
+    <h2>Questions</h2>
+    <div class="faq">
+      <details><summary>Which devices work?</summary><p>Android 9 or newer on arm64 devices, which covers nearly every modern phone and tablet.</p></details>
+      <details><summary>Which Minecraft versions are supported?</summary><p>The extractor targets current Bedrock builds. Support for each new release is checked and updated after it ships.</p></details>
+      <details><summary>Is the source code public?</summary><p>No. The app is closed source on purpose to prevent copying and misuse. The archive of generated offsets is public.</p></details>
+      <details><summary>Can I trust every offset?</summary><p>Results are verified automatically, but no automatic tool is perfect. Test offsets before you depend on them, and report any that are wrong.</p></details>
+      <details><summary>When does it launch?</summary><p>Soon. Star the <a href="https://github.com/Offsets4You">GitHub organization</a> or email us to hear first.</p></details>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="links">
+      <a href="https://github.com/Offsets4You">GitHub</a>
+      <a href="mailto:BedrockOffsets@gmail.com">BedrockOffsets@gmail.com</a>
+    </div>
+    <p>For education and research. Don’t use offsets where modifications break the rules of a server or realm. Offsets4You is not affiliated with, endorsed by, or associated with Mojang Studios or Microsoft. Minecraft is a trademark of Mojang AB.</p>
+  </div>
+</footer>
+
+<script>
+(function(){
+  var data=[
+    ["ClientInstance vtable","0x2c4a100"],
+    ["Actor::getRuntimeID","0x1a2b3c0"],
+    ["Level::tick","0x1f09d48"],
+    ["PacketSender::send","0x1d0a4c8"],
+    ["ScreenView::render","0x23b71e0"],
+    ["BlockSource::getBlock","0x1c88a14"],
+    ["Mob::hurt","0x1e45f90"],
+    ["Inventory::addItem","0x1b3e2a8"]
+  ];
+  var rows=document.getElementById("rows"),fill=document.getElementById("fill"),
+      pct=document.getElementById("pct"),count=document.getElementById("count");
+  var reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function raw(){var h="0123456789ABCDEF",s="";for(var i=0;i<8;i++){s+=(Math.random()<.3?"??":h[Math.random()*16|0]+h[Math.random()*16|0])+" "}return s}
+  var els=data.map(function(d){
+    var r=document.createElement("div");r.className="row";
+    r.innerHTML='<span class="name"></span><span class="raw"></span>';
+    r.firstChild.textContent="scanning…";r.lastChild.textContent=raw();
+    rows.appendChild(r);return r;
+  });
+  function resolve(i){
+    var r=els[i];r.className="row done";
+    r.firstChild.textContent=data[i][0];r.lastChild.textContent=data[i][1];
+    var p=Math.round((i+1)/data.length*100);
+    fill.style.width=p+"%";pct.textContent=p+"%";count.textContent=(i+1)+" found";
+  }
+  if(reduce){data.forEach(function(_,i){resolve(i)});return}
+  var t=setInterval(function(){els.forEach(function(r){if(r.className==="row")r.lastChild.textContent=raw()})},140);
+  data.forEach(function(_,i){setTimeout(function(){resolve(i);if(i===data.length-1)clearInterval(t)},700+i*480)});
+})();
+</script>
+</body>
+</html>
