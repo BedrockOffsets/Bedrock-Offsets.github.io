@@ -4,132 +4,158 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Bedrock Offsets Extractor — Offsets4You</title>
-<meta name="description" content="The first automatic offset extractor for Minecraft Bedrock on Android. Runs fully offline on your phone and exports clean, versioned JSON.">
-<meta name="theme-color" content="#1c110e">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⬢</text></svg>">
+<meta name="description" content="The first automatic offset extractor for Minecraft Bedrock on Android. Runs offline on your phone and exports sorted, versioned JSON.">
+<meta name="theme-color" content="#5fb04a">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⛏️</text></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
 <style>
 :root{
-  --bg:#1c110e; --panel:#2a1a15; --line:#4a2f27; --ink:#f4e8d6; --mute:#b9a48d;
-  --amber:#ffb400; --amber-soft:#ffe08a; --amber-deep:#c98600;
-  --display:"Bricolage Grotesque","Trebuchet MS",sans-serif;
-  --body:"Instrument Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
-  --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
-  color-scheme:dark;
+  --sky:#7ccaff; --grass:#5fb04a; --grass-d:#3f7d2f; --dirt:#866043; --dirt-d:#5a3d27;
+  --stone:#8b8b8b; --stone-d:#4f4f4f; --plank:#b8945f; --gold:#ffc83d; --ink:#2b1d12; --paper:#fff8e6;
+  --px:"Press Start 2P","Courier New",monospace;
+  --body:"Nunito",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --t-dirt:none;--t-grass:none;--t-stone:none;--t-plank:none;
 }
 *{box-sizing:border-box;margin:0}
-html{scroll-behavior:smooth;scroll-padding-top:72px}
-body{background:var(--bg);color:var(--ink);font:400 1.0625rem/1.65 var(--body);-webkit-font-smoothing:antialiased}
+html{scroll-behavior:smooth;scroll-padding-top:76px}
+body{font:500 1.1rem/1.7 var(--body);color:var(--ink);background:var(--sky)}
 a{color:inherit}
-:focus-visible{outline:3px solid var(--amber);outline-offset:3px;border-radius:4px}
-.wrap{width:min(1120px,100% - 2.5rem);margin-inline:auto}
-h1,h2,h3{font-family:var(--display);line-height:1.05;letter-spacing:-.025em}
-h2{font-size:clamp(2rem,4.6vw,3.25rem);font-weight:800;max-width:18ch}
-p{max-width:62ch}
-section{padding:clamp(4rem,9vw,7.5rem) 0;border-top:1px solid var(--line)}
-.lede{color:var(--mute);margin-top:1.1rem}
+:focus-visible{outline:4px solid #fff;outline-offset:2px;box-shadow:0 0 0 7px var(--ink)}
+.wrap{width:min(1120px,100% - 2rem);margin-inline:auto}
+.tex{image-rendering:pixelated;background-size:64px}
+h1,h2,h3{font-family:var(--px);font-weight:400;line-height:1.35;text-shadow:3px 3px 0 rgba(0,0,0,.28)}
+h2{font-size:clamp(1.25rem,3.6vw,2.1rem);margin-bottom:1rem}
+h3{font-size:.95rem}
+p{max-width:64ch}
+section{padding:clamp(3.5rem,8vw,6rem) 0}
+.lede{font-size:1.2rem;font-weight:700;margin-bottom:2rem}
+
+/* blocky panels & buttons */
+.panel{border:4px solid var(--ink);box-shadow:inset 4px 4px 0 rgba(255,255,255,.35),inset -4px -4px 0 rgba(0,0,0,.3),6px 6px 0 rgba(0,0,0,.25)}
+.btn{display:inline-block;font:400 .8rem/1 var(--px);padding:1.1rem 1.4rem;color:#fff;text-decoration:none;text-shadow:3px 3px 0 #0006;background:var(--stone);border:4px solid var(--ink);box-shadow:inset 4px 4px 0 #ffffff66,inset -4px -4px 0 #00000055;cursor:pointer}
+.btn:hover{filter:brightness(1.12)}
+.btn:active{transform:translate(2px,2px)}
+.btn.go{background:var(--grass)}
+.btn[disabled]{background:#6d6d6d;color:#d4d4d4;cursor:not-allowed;filter:none;transform:none}
 
 /* nav */
-header{position:sticky;top:0;z-index:20;background:rgba(28,17,14,.88);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
-nav{display:flex;align-items:center;justify-content:space-between;height:64px}
-.brand{display:flex;align-items:center;gap:.6rem;font:800 1.15rem var(--display);text-decoration:none;letter-spacing:-.02em}
-.brand svg{width:26px;height:26px}
-nav ul{display:flex;gap:1.6rem;list-style:none;padding:0}
-nav ul a{text-decoration:none;color:var(--mute);font-size:.95rem;font-weight:500}
-nav ul a:hover{color:var(--ink)}
-@media(max-width:720px){nav ul{display:none}}
-
-/* buttons */
-.btn{display:inline-flex;align-items:center;gap:.6rem;padding:.85rem 1.4rem;border-radius:999px;font:600 1rem var(--body);text-decoration:none;border:1.5px solid var(--amber);cursor:pointer}
-.btn.primary{background:var(--amber);color:#2a1700}
-.btn.primary:hover{background:var(--amber-soft)}
-.btn.ghost{color:var(--amber-soft)}
-.btn.ghost:hover{background:rgba(255,180,0,.1)}
-.btn[disabled]{background:transparent;color:var(--amber-soft);border-style:dashed;cursor:not-allowed;opacity:.9}
+header{position:sticky;top:0;z-index:20;background:var(--plank);border-bottom:4px solid var(--ink)}
+nav{display:flex;align-items:center;justify-content:space-between;height:68px}
+.brand{font:400 .8rem var(--px);text-decoration:none;color:#fff;text-shadow:3px 3px 0 #0007;display:flex;gap:.7rem;align-items:center}
+.brand i{width:24px;height:24px;background:var(--grass);border:3px solid var(--ink);box-shadow:inset 0 -9px 0 var(--dirt)}
+nav ul{display:flex;gap:1.5rem;list-style:none;padding:0}
+nav ul a{font:400 .6rem var(--px);text-decoration:none;color:#fff;text-shadow:2px 2px 0 #0007}
+nav ul a:hover{color:var(--gold)}
+@media(max-width:820px){nav ul{display:none}}
 
 /* hero */
-.hero{border-top:0;padding-top:clamp(3rem,7vw,5.5rem);overflow:hidden}
-.hero .grid{display:grid;grid-template-columns:1.05fr .95fr;gap:clamp(2rem,5vw,4.5rem);align-items:center}
-h1{font-size:clamp(2.7rem,7vw,5.6rem);font-weight:800}
-h1 em{font-style:normal;color:var(--amber)}
-.hero p{font-size:1.2rem;color:var(--mute);margin-top:1.4rem}
-.cta{display:flex;flex-wrap:wrap;gap:.8rem;margin-top:2rem}
-.meta{margin-top:1.4rem;color:var(--mute);font-size:.92rem}
+.hero{padding:clamp(3rem,7vw,5rem) 0 0;background:linear-gradient(var(--sky),#c9ecff);position:relative;overflow:hidden}
+.cloud{position:absolute;background:#fff;opacity:.92;box-shadow:32px 0 #fff,-32px 0 #fff,0 -24px #fff,32px -24px #fff;width:64px;height:24px}
+.hero .grid{display:grid;grid-template-columns:1.05fr .95fr;gap:3rem;align-items:center;position:relative}
+h1{font-size:clamp(1.5rem,4.6vw,3rem);color:#fff;text-shadow:4px 4px 0 var(--ink)}
+h1 span{color:var(--gold)}
+.hero p{font-size:1.25rem;font-weight:700;margin-top:1.4rem}
+.cta{display:flex;flex-wrap:wrap;gap:1rem;margin-top:2rem}
+.meta{font-size:.95rem!important;opacity:.85}
 @media(max-width:900px){.hero .grid{grid-template-columns:1fr}}
+.grassline{height:48px;margin-top:3.5rem;border-top:4px solid var(--ink);background-color:var(--grass);background-image:var(--t-grass)}
+.dirtline{height:32px;background-color:var(--dirt);background-image:var(--t-dirt);border-bottom:4px solid var(--ink)}
 
-/* scan card */
-.scan{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:1.1rem;font-family:var(--mono);font-size:.78rem;box-shadow:0 30px 80px -30px #000}
-.scan-top{display:flex;justify-content:space-between;color:var(--mute);padding:.2rem .3rem .9rem;border-bottom:1px solid var(--line)}
-.rows{padding:.8rem .3rem;display:grid;gap:.3rem;min-height:15.5rem;align-content:start}
-.row{display:flex;justify-content:space-between;gap:1rem;color:#8d765f;white-space:nowrap;overflow:hidden}
-.row .name{color:var(--amber-soft);overflow:hidden;text-overflow:ellipsis}
-.row.done .raw{color:var(--mute)}
-.bar{height:6px;border-radius:9px;background:var(--line);overflow:hidden;margin:.4rem .3rem .2rem}
-.bar i{display:block;height:100%;width:0;background:var(--amber);border-radius:9px;transition:width .5s}
-.scan-foot{display:flex;justify-content:space-between;padding:.5rem .3rem 0;color:var(--mute)}
-.scan-foot b{color:var(--amber);font-weight:500}
+/* scan */
+.scan{background:var(--plank);background-image:var(--t-plank);padding:1.1rem;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.82rem}
+.scan .screen{background:#1b1b1b;color:#7dff7d;border:4px solid var(--ink);padding:1rem;box-shadow:inset 4px 4px 0 #000}
+.scan-top{display:flex;justify-content:space-between;color:#aaa;padding-bottom:.6rem;border-bottom:2px dashed #444}
+.rows{display:grid;gap:.35rem;padding:.8rem 0;min-height:15rem;align-content:start}
+.row{display:flex;justify-content:space-between;gap:1rem;color:#666;white-space:nowrap;overflow:hidden}
+.row.done .name{color:#ffe36e}.row.done .raw{color:#7dff7d}
+.bar{height:16px;background:#333;border:3px solid #000;margin-top:.2rem}
+.bar i{display:block;height:100%;width:0;background:var(--grass);transition:width .4s steps(6)}
+.scan-foot{display:flex;justify-content:space-between;padding-top:.6rem;color:#aaa}
 
-/* output */
-.split{display:grid;grid-template-columns:1fr 1fr;gap:clamp(2rem,5vw,4rem);margin-top:3rem;align-items:start}
-@media(max-width:860px){.split{grid-template-columns:1fr}}
-pre{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:1.3rem;font:400 .82rem/1.75 var(--mono);color:var(--mute);overflow-x:auto}
-pre b{color:var(--amber-soft);font-weight:500}
-.cats{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:1.4rem}
-.cats span{border:1px solid var(--line);border-radius:999px;padding:.25rem .8rem;font-size:.88rem;color:var(--mute)}
-.facts{display:grid;gap:1.4rem;margin-top:1.8rem;list-style:none;padding:0}
-.facts li{padding-left:1.2rem;border-left:3px solid var(--amber)}
-.facts strong{display:block;font:800 1.1rem var(--display);letter-spacing:-.01em}
-.facts span{color:var(--mute)}
+/* bands */
+.dirt,.stone{background-size:64px;image-rendering:pixelated}
+.dirt{background-color:var(--dirt);background-image:var(--t-dirt);color:#fff}
+.dirt h2,.dirt h3{text-shadow:3px 3px 0 #000a}
+.dirt .lede{text-shadow:2px 2px 0 #0008}
+.stone{background-color:var(--stone);background-image:var(--t-stone)}
+.paper{background:var(--paper)}
+.paper h2,.paper h3{text-shadow:none}
+.edge{border-block:4px solid var(--ink)}
+
+/* explainer */
+.two{display:grid;grid-template-columns:1fr 1fr;gap:2.5rem;align-items:start}
+@media(max-width:860px){.two{grid-template-columns:1fr}}
+.two p+p{margin-top:1rem}
+.code{background:#1b1b1b;color:#d8d8d8;padding:1.2rem;font:500 .85rem/1.8 ui-monospace,Menlo,Consolas,monospace;overflow-x:auto;white-space:pre}
+.code b{color:#ffe36e;font-weight:500}.code i{color:#7dff7d;font-style:normal}.code s{color:#ff7d7d;text-decoration:none}
+
+/* slots */
+.slots{display:grid;grid-template-columns:repeat(3,1fr);gap:1.2rem}
+@media(max-width:900px){.slots{grid-template-columns:1fr 1fr}}
+@media(max-width:600px){.slots{grid-template-columns:1fr}}
+.slot{background:#c6c6c6;color:var(--ink);padding:1.4rem;border:4px solid var(--ink);box-shadow:inset 4px 4px 0 #fff,inset -4px -4px 0 #7b7b7b,5px 5px 0 #0004}
+.slot h3{margin:.9rem 0 .6rem;text-shadow:none;font-size:.8rem}
+.slot p{font-size:1rem}
+.ico{width:48px;height:48px;border:4px solid var(--ink);display:grid;place-items:center;font-size:1.5rem;background:var(--gold)}
 
 /* steps */
-.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--line);border:1px solid var(--line);border-radius:18px;overflow:hidden;margin-top:3rem}
-.steps div{background:var(--bg);padding:2rem 1.6rem}
-.steps h3{font-size:1.5rem;margin:.6rem 0 .5rem}
-.steps p{color:var(--mute)}
-.steps .n{font:500 .9rem var(--mono);color:var(--amber)}
-@media(max-width:760px){.steps{grid-template-columns:1fr}}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:1.2rem;counter-reset:s}
+@media(max-width:800px){.steps{grid-template-columns:1fr}}
+.step{background:var(--paper);color:var(--ink);padding:1.6rem;counter-increment:s}
+.step::before{content:counter(s);display:grid;place-items:center;width:44px;height:44px;background:var(--grass);color:#fff;border:4px solid var(--ink);font:400 1rem var(--px);margin-bottom:1rem}
+.step h3{text-shadow:none;margin-bottom:.6rem}
+
+/* categories */
+.chips{display:flex;flex-wrap:wrap;gap:.6rem;margin-top:1.5rem}
+.chips span{background:var(--paper);border:3px solid var(--ink);padding:.3rem .8rem;font-weight:800;font-size:.95rem}
+
+/* who */
+.who{display:grid;grid-template-columns:repeat(2,1fr);gap:1.2rem}
+@media(max-width:700px){.who{grid-template-columns:1fr}}
+.who div{background:#0000002e;padding:1.3rem;border:4px solid var(--ink)}
+.who h3{margin-bottom:.5rem}
 
 /* privacy */
-.big{font:800 clamp(2.4rem,6vw,4.6rem)/1 var(--display);letter-spacing:-.03em;max-width:16ch}
-.big u{text-decoration-color:var(--amber);text-decoration-thickness:.07em;text-underline-offset:.12em}
+.priv{display:grid;grid-template-columns:repeat(3,1fr);gap:1.2rem;margin-top:2rem}
+@media(max-width:800px){.priv{grid-template-columns:1fr}}
+.priv div{background:var(--paper);padding:1.4rem}
+.priv h3{margin-bottom:.5rem;font-size:.8rem}
 
 /* pricing */
-.plans{display:grid;grid-template-columns:1fr 1fr;gap:1.2rem;margin-top:3rem}
+.plans{display:grid;grid-template-columns:1fr 1fr;gap:1.5rem;max-width:880px}
 @media(max-width:760px){.plans{grid-template-columns:1fr}}
-.plan{border:1px solid var(--line);border-radius:20px;padding:2rem;display:flex;flex-direction:column;gap:1rem;background:var(--panel)}
-.plan.pro{border-color:var(--amber);background:linear-gradient(180deg,#33201a,var(--panel))}
-.plan h3{font-size:1.6rem}
-.price{font:800 3rem/1 var(--display);letter-spacing:-.03em}
-.price small{font:500 1rem var(--body);color:var(--mute);letter-spacing:0}
-.plan ul{list-style:none;padding:0;display:grid;gap:.55rem;color:var(--mute);flex:1}
-.plan li::before{content:"✓";color:var(--amber);margin-right:.6rem;font-weight:700}
+.plan{background:var(--paper);padding:1.8rem;display:flex;flex-direction:column;gap:1rem}
+.plan.pro{background:#fff1b8}
+.price{font:400 1.8rem var(--px)}
+.price small{font:700 1rem var(--body)}
+.plan ul{list-style:none;padding:0;display:grid;gap:.5rem;flex:1}
+.plan li::before{content:"■";color:var(--grass-d);margin-right:.6rem}
 
 /* faq */
-details{border-bottom:1px solid var(--line);padding:1.2rem 0;max-width:760px}
-summary{cursor:pointer;font:600 1.15rem var(--body);list-style:none;display:flex;justify-content:space-between;gap:1rem}
+details{background:var(--paper);margin-bottom:.9rem;padding:1.1rem 1.3rem;max-width:820px}
+summary{cursor:pointer;font-weight:800;font-size:1.1rem;list-style:none;display:flex;justify-content:space-between;gap:1rem}
 summary::-webkit-details-marker{display:none}
-summary::after{content:"+";color:var(--amber);font-size:1.5rem;line-height:1}
+summary::after{content:"+";font:400 1rem var(--px)}
 details[open] summary::after{content:"−"}
-details p{color:var(--mute);margin-top:.7rem}
-.faq{margin-top:2rem}
+details p{margin-top:.7rem}
 
-footer{border-top:1px solid var(--line);padding:3rem 0;color:var(--mute);font-size:.9rem}
+footer{background:var(--stone-d);color:#ddd;padding:2.5rem 0;font-size:.92rem;border-top:4px solid var(--ink)}
 footer .wrap{display:grid;gap:1rem}
-footer a{color:var(--amber-soft)}
-.links{display:flex;gap:1.4rem;flex-wrap:wrap}
-
+.links{display:flex;gap:1.5rem;flex-wrap:wrap}
+footer a{color:var(--gold);font-weight:800}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.bar i{transition:none}}
 </style>
 </head>
 <body>
 <header>
   <nav class="wrap" aria-label="Main">
-    <a class="brand" href="#top"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2l12 7v14l-12 7L4 23V9z" fill="#ffb400"/><path d="M16 9l6 3.5v7L16 23l-6-3.5v-7z" fill="#ffe08a"/></svg>Offsets4You</a>
+    <a class="brand" href="#top"><i></i>Offsets4You</a>
     <ul>
+      <li><a href="#what">What</a></li>
+      <li><a href="#features">Features</a></li>
       <li><a href="#output">Output</a></li>
-      <li><a href="#how">How it works</a></li>
       <li><a href="#privacy">Privacy</a></li>
       <li><a href="#get">Get it</a></li>
       <li><a href="#faq">FAQ</a></li>
@@ -138,32 +164,86 @@ footer a{color:var(--amber-soft)}
 </header>
 
 <main id="top">
-<section class="hero">
+<div class="hero">
+  <div class="cloud" style="top:14%;left:6%"></div><div class="cloud" style="top:30%;right:8%"></div><div class="cloud" style="top:6%;right:38%;transform:scale(.7)"></div>
   <div class="wrap grid">
     <div>
-      <h1>Every update moves everything. <em>Find it again</em> in minutes.</h1>
-      <p>Bedrock Offsets Extractor reads your Minecraft APK on your phone and hands back sorted, versioned offsets as JSON. No reverse engineering, no desktop, no waiting on someone else.</p>
+      <h1>Minecraft updated. <span>Your offsets didn’t.</span></h1>
+      <p>Bedrock Offsets Extractor scans your Minecraft APK on your phone and returns sorted, versioned offsets as JSON. No reverse engineering, no desktop, no waiting on someone else.</p>
       <div class="cta">
-        <button class="btn primary" disabled aria-disabled="true">Coming soon</button>
-        <a class="btn ghost" href="https://github.com/Offsets4You">Browse the free archive</a>
+        <button class="btn go" disabled aria-disabled="true">Coming soon</button>
+        <a class="btn" href="https://github.com/bedrockoffsets">Free archive</a>
       </div>
       <p class="meta">Android 9+ · arm64 · works fully offline</p>
     </div>
-    <div class="scan" id="scan" role="img" aria-label="Animated example of the app turning raw bytes into named offsets">
-      <div class="scan-top"><span>libminecraftpe.so</span><span id="pct">0%</span></div>
-      <div class="rows" id="rows"></div>
-      <div class="bar"><i id="fill"></i></div>
-      <div class="scan-foot"><span>Sample output</span><b id="count">0 found</b></div>
+    <div class="scan panel tex" id="scan" role="img" aria-label="Animated example of the app turning raw bytes into named offsets">
+      <div class="screen">
+        <div class="scan-top"><span>libminecraftpe.so</span><span id="pct">0%</span></div>
+        <div class="rows" id="rows"></div>
+        <div class="bar"><i id="fill"></i></div>
+        <div class="scan-foot"><span>Sample output</span><span id="count">0 found</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="grassline tex"></div><div class="dirtline tex"></div>
+</div>
+
+<section id="what" class="paper">
+  <div class="wrap">
+    <h2>What’s an offset, and why do they break?</h2>
+    <p class="lede">Every Bedrock mod or tool needs to know where things live inside the game.</p>
+    <div class="two">
+      <div>
+        <p>On Android, Minecraft Bedrock ships its game logic as one compiled native library, <b>libminecraftpe.so</b>. Functions like “hurt a mob” or “send a packet” sit at specific positions in that file. Those positions are called <b>offsets</b>.</p>
+        <p>Each Minecraft update recompiles the library. Code moves, and every offset shifts, so mods and tools built on the old ones crash or silently do nothing.</p>
+        <p>Finding them again normally means hours with a disassembler on a PC. This app does that job on your phone, and it re-finds entries using <b>signatures</b>: byte patterns that stay recognizable even when the address changes.</p>
+      </div>
+      <div class="code" aria-label="Example of an offset changing between versions"><b>// version A</b>
+Mob::hurt      <i>0x1e45f90</i>
+
+<b>// version B (after an update)</b>
+Mob::hurt      <s>0x1e45f90</s>   ← stale, now wrong
+Mob::hurt      <i>0x1e52a14</i>   ← re-found by signature
+
+<b>// the signature stays useful</b>
+pattern  ?? ?? D1 FD ?B ?? A9 F6</div>
     </div>
   </div>
 </section>
 
-<section id="output">
+<section id="features" class="stone edge">
   <div class="wrap">
-    <h2>One ZIP. Everything sorted.</h2>
-    <p class="lede">A scan produces a single archive named for your game version. Each category gets its own file, so you load only what your project needs.</p>
-    <div class="split">
-<pre aria-label="Example archive layout">BEDROCK_OFFSETS_<b>1.26.60.4</b>.zip
+    <h2 style="color:#fff">Everything in your hotbar</h2>
+    <p class="lede" style="color:#fff;text-shadow:2px 2px 0 #0008">Built to give developers usable data, not just a pile of addresses.</p>
+    <div class="slots">
+      <div class="slot"><div class="ico">🧭</div><h3>Auto-sorted</h3><p>Results split into categories like entities, rendering, networking and UI, so you open only what you need.</p></div>
+      <div class="slot"><div class="ico">🔎</div><h3>Signatures</h3><p>Each entry carries a byte pattern, making it far easier to re-find after the next update.</p></div>
+      <div class="slot"><div class="ico">☕</div><h3>JNI offsets</h3><p>The bridge between the game’s Java and native code gets its own dedicated file.</p></div>
+      <div class="slot"><div class="ico">🪪</div><h3>Build identity</h3><p>The library’s SHA-256 and build ID are stored, so a loader can reject offsets from the wrong build.</p></div>
+      <div class="slot"><div class="ico">📜</div><h3>Checksummed manifest</h3><p>Every file in the ZIP is listed with its size and SHA-256. You always know nothing is missing.</p></div>
+      <div class="slot"><div class="ico">🚧</div><h3>Honest gaps</h3><p>If a signature isn’t found in a build, it is marked missing instead of guessed.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="how" class="dirt">
+  <div class="wrap">
+    <h2>Craft your offsets in three steps</h2>
+    <p class="lede">No toolchain to set up and no PC required.</p>
+    <div class="steps">
+      <div class="step panel"><h3>Pick your APK</h3><p>Choose the Minecraft Bedrock APK already on your device. Files up to several gigabytes are fine.</p></div>
+      <div class="step panel"><h3>Run the scan</h3><p>A native engine streams through the file in parallel and cross-checks every result before it’s saved.</p></div>
+      <div class="step panel"><h3>Share the ZIP</h3><p>Save it, send it to your PC, or load it straight into your project. It’s named after your game version.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="output" class="paper">
+  <div class="wrap">
+    <h2>One ZIP, neatly organized</h2>
+    <p class="lede">Every scan produces a single archive named for your game version.</p>
+    <div class="two">
+      <div class="code panel" aria-label="Example archive layout">BEDROCK_OFFSETS_<b>1.26.60.4</b>.zip
 ├── README.txt
 ├── manifest.json
 ├── JNI/
@@ -171,78 +251,78 @@ footer a{color:var(--amber-soft)}
 └── InternalCPP/
     ├── ACTOR_ENTITY
     ├── BLOCK_PLACEMENT
-    ├── CLIENT_GAME
     ├── COMBAT
     ├── NETWORK_PACKETS
     ├── RENDERING
     ├── UI_SCREENS
     ├── WORLD_LEVEL
-    └── … 19+ categories</pre>
+    └── … and more</div>
       <div>
-        <ul class="facts">
-          <li><strong>Names, addresses and signatures</strong><span>Each entry carries its offset and a byte pattern, so you can re-find it after the next update.</span></li>
-          <li><strong>Build identity included</strong><span>The library’s SHA-256 and build ID are stored, so a loader can refuse offsets from the wrong build.</span></li>
-          <li><strong>Checksummed manifest</strong><span>Every file is listed with its size and SHA-256. Nothing is silently missing.</span></li>
-          <li><strong>Honest gaps</strong><span>If a signature isn’t found in a build, it’s marked as missing instead of guessed.</span></li>
-        </ul>
+        <p>The <b>InternalCPP</b> folder holds the game’s internal C++ offsets, one JSON file per category. Large categories are split into parts so files stay easy to open on a phone.</p>
+        <p style="margin-top:1rem">Missing entries are written as a dash instead of a zero, so a loader can treat “not found” as a failure rather than a real address.</p>
+        <div class="chips" aria-label="Categories">
+          <span>Actors &amp; entities</span><span>Audio</span><span>Block placement</span><span>Client &amp; game</span><span>Combat</span><span>Commands</span><span>ECS</span><span>Input</span><span>Inventory &amp; items</span><span>Movement</span><span>Network packets</span><span>Rendering</span><span>Scripting</span><span>UI &amp; screens</span><span>World &amp; level</span><span>Third-party</span>
+        </div>
       </div>
     </div>
   </div>
 </section>
 
-<section id="how">
+<section id="who" class="stone edge">
   <div class="wrap">
-    <h2>Three taps from APK to offsets.</h2>
-    <div class="steps">
-      <div><span class="n">1</span><h3>Pick your APK</h3><p>Choose the Minecraft Bedrock APK already on your device.</p></div>
-      <div><span class="n">2</span><h3>Run the scan</h3><p>A native engine streams through the file in parallel and cross-checks every result.</p></div>
-      <div><span class="n">3</span><h3>Share the ZIP</h3><p>Save it, send it to your PC, or drop it straight into your project.</p></div>
+    <h2 style="color:#fff">Who it’s for</h2>
+    <p class="lede" style="color:#fff;text-shadow:2px 2px 0 #0008">Anyone who spends launch day re-finding addresses.</p>
+    <div class="who" style="color:#fff">
+      <div><h3>Mod developers</h3><p>Get new offsets the day an update lands and get back to building.</p></div>
+      <div><h3>Loader &amp; tool authors</h3><p>Validate against the build ID and checksums before anything loads.</p></div>
+      <div><h3>Researchers</h3><p>Compare how the game’s structure changes between versions.</p></div>
+      <div><h3>Learners</h3><p>See how a real native library is organized without a PC setup.</p></div>
     </div>
   </div>
 </section>
 
-<section id="privacy">
+<section id="privacy" class="dirt">
   <div class="wrap">
-    <p class="big">Your APK never leaves <u>your phone</u>.</p>
-    <ul class="facts" style="margin-top:2.5rem;max-width:720px">
-      <li><strong>No internet permission</strong><span>The app can’t upload anything because it isn’t allowed to connect.</span></li>
-      <li><strong>Read-only, never executed</strong><span>The game library is only read. It is never run or modified.</span></li>
-      <li><strong>Built for huge files</strong><span>Streaming keeps memory use flat, so multi-gigabyte APKs scan fine on a tablet.</span></li>
-    </ul>
+    <h2>Your APK stays on your phone</h2>
+    <p class="lede">Nothing you scan is uploaded, because the app can’t even connect.</p>
+    <div class="priv" style="color:var(--ink)">
+      <div class="panel"><h3>No internet permission</h3><p>The app isn’t allowed to go online, so there’s nothing to upload.</p></div>
+      <div class="panel"><h3>Read-only</h3><p>The game library is only read. It is never run or changed.</p></div>
+      <div class="panel"><h3>Light on memory</h3><p>Streaming keeps memory use flat, so huge APKs scan fine on a tablet.</p></div>
+    </div>
   </div>
 </section>
 
-<section id="get">
+<section id="get" class="paper">
   <div class="wrap">
     <h2>Free archive. Full app.</h2>
-    <p class="lede">Grab ready-made offsets for free, or generate your own for any version the moment it drops.</p>
+    <p class="lede">Grab ready-made offsets for free, or generate your own the moment a version drops.</p>
     <div class="plans">
-      <div class="plan">
+      <div class="plan panel">
         <h3>Offsets archive</h3>
         <div class="price">Free</div>
-        <ul><li>Offsets for supported versions</li><li>Same JSON format as the app</li><li>Community-checked fixes</li></ul>
-        <a class="btn ghost" href="https://github.com/Offsets4You">View on GitHub</a>
+        <ul><li>Offsets for supported versions</li><li>Same JSON format as the app</li><li>Community-reported fixes</li></ul>
+        <a class="btn go" href="https://github.com/bedrockoffsets">View on GitHub</a>
       </div>
-      <div class="plan pro">
+      <div class="plan pro panel">
         <h3>Extractor app</h3>
         <div class="price">$20 <small>one-time</small></div>
-        <ul><li>Generate offsets for any version, yourself</li><li>Fully offline, no account</li><li>Updates for new Minecraft releases</li><li>Full categorized export</li></ul>
-        <button class="btn primary" disabled aria-disabled="true">Coming soon</button>
+        <ul><li>Generate offsets for any version yourself</li><li>Fully offline, no account</li><li>Updates for new Minecraft releases</li><li>Full categorized export</li></ul>
+        <button class="btn" disabled aria-disabled="true">Coming soon</button>
       </div>
     </div>
   </div>
 </section>
 
-<section id="faq">
+<section id="faq" class="stone edge">
   <div class="wrap">
-    <h2>Questions</h2>
-    <div class="faq">
-      <details><summary>Which devices work?</summary><p>Android 9 or newer on arm64 devices, which covers nearly every modern phone and tablet.</p></details>
-      <details><summary>Which Minecraft versions are supported?</summary><p>The extractor targets current Bedrock builds. Support for each new release is checked and updated after it ships.</p></details>
-      <details><summary>Is the source code public?</summary><p>No. The app is closed source on purpose to prevent copying and misuse. The archive of generated offsets is public.</p></details>
-      <details><summary>Can I trust every offset?</summary><p>Results are verified automatically, but no automatic tool is perfect. Test offsets before you depend on them, and report any that are wrong.</p></details>
-      <details><summary>When does it launch?</summary><p>Soon. Star the <a href="https://github.com/Offsets4You">GitHub organization</a> or email us to hear first.</p></details>
-    </div>
+    <h2 style="color:#fff">Questions</h2>
+    <details class="panel"><summary>Which devices work?</summary><p>Android 9 or newer on arm64 devices, which covers nearly every modern phone and tablet.</p></details>
+    <details class="panel"><summary>Which Minecraft versions are supported?</summary><p>The extractor targets current Bedrock builds, and each new release is checked and supported after it ships.</p></details>
+    <details class="panel"><summary>Do I need a PC or root?</summary><p>No. Everything runs on your phone or tablet with the APK you already have.</p></details>
+    <details class="panel"><summary>Is the source code public?</summary><p>No. The app is closed source to prevent copying and misuse. The archive of generated offsets is public.</p></details>
+    <details class="panel"><summary>Can I trust every offset?</summary><p>Results are verified automatically, but no automated tool is perfect. Test offsets before you depend on them, and report anything wrong.</p></details>
+    <details class="panel"><summary>When does it launch?</summary><p>Soon. Follow the <a href="https://github.com/bedrockoffsets">GitHub organization</a> or email us to hear first.</p></details>
   </div>
 </section>
 </main>
@@ -250,7 +330,7 @@ footer a{color:var(--amber-soft)}
 <footer>
   <div class="wrap">
     <div class="links">
-      <a href="https://github.com/Offsets4You">GitHub</a>
+      <a href="https://github.com/bedrockoffsets">GitHub</a>
       <a href="mailto:BedrockOffsets@gmail.com">BedrockOffsets@gmail.com</a>
     </div>
     <p>For education and research. Don’t use offsets where modifications break the rules of a server or realm. Offsets4You is not affiliated with, endorsed by, or associated with Mojang Studios or Microsoft. Minecraft is a trademark of Mojang AB.</p>
@@ -259,32 +339,31 @@ footer a{color:var(--amber-soft)}
 
 <script>
 (function(){
-  var data=[
-    ["ClientInstance vtable","0x2c4a100"],
-    ["Actor::getRuntimeID","0x1a2b3c0"],
-    ["Level::tick","0x1f09d48"],
-    ["PacketSender::send","0x1d0a4c8"],
-    ["ScreenView::render","0x23b71e0"],
-    ["BlockSource::getBlock","0x1c88a14"],
-    ["Mob::hurt","0x1e45f90"],
-    ["Inventory::addItem","0x1b3e2a8"]
-  ];
-  var rows=document.getElementById("rows"),fill=document.getElementById("fill"),
-      pct=document.getElementById("pct"),count=document.getElementById("count");
-  var reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
-  function raw(){var h="0123456789ABCDEF",s="";for(var i=0;i<8;i++){s+=(Math.random()<.3?"??":h[Math.random()*16|0]+h[Math.random()*16|0])+" "}return s}
-  var els=data.map(function(d){
-    var r=document.createElement("div");r.className="row";
-    r.innerHTML='<span class="name"></span><span class="raw"></span>';
-    r.firstChild.textContent="scanning…";r.lastChild.textContent=raw();
-    rows.appendChild(r);return r;
-  });
-  function resolve(i){
-    var r=els[i];r.className="row done";
-    r.firstChild.textContent=data[i][0];r.lastChild.textContent=data[i][1];
-    var p=Math.round((i+1)/data.length*100);
-    fill.style.width=p+"%";pct.textContent=p+"%";count.textContent=(i+1)+" found";
+  /* procedural pixel textures */
+  var seed=7;function rnd(){seed=(seed*16807)%2147483647;return seed/2147483647}
+  function tex(base,alts,fn){
+    var c=document.createElement("canvas");c.width=c.height=16;var x=c.getContext("2d");
+    for(var i=0;i<16;i++)for(var j=0;j<16;j++){
+      var r=rnd(),col=base;
+      if(r>.55)col=alts[0];if(r>.8)col=alts[1];if(r>.94)col=alts[2];
+      if(fn)col=fn(i,j,col);x.fillStyle=col;x.fillRect(i,j,1,1);
+    }
+    return"url("+c.toDataURL()+")";
   }
+  var s=document.documentElement.style;
+  s.setProperty("--t-dirt",tex("#866043",["#7a563b","#9a7350","#5a3d27"]));
+  s.setProperty("--t-grass",tex("#5fb04a",["#54a040","#6fc457","#3f7d2f"]));
+  s.setProperty("--t-stone",tex("#8b8b8b",["#7f7f7f","#989898","#666"]));
+  s.setProperty("--t-plank",tex("#b8945f",["#ad8a56","#c4a06a","#a07c48"],function(i,j,c){return j%8===7?"#8f6f3d":c}));
+  document.querySelectorAll(".tex").forEach(function(e){e.style.backgroundSize="64px"});
+
+  /* scan demo */
+  var data=[["ClientInstance vtable","0x2c4a100"],["Actor::getRuntimeID","0x1a2b3c0"],["Level::tick","0x1f09d48"],["PacketSender::send","0x1d0a4c8"],["ScreenView::render","0x23b71e0"],["BlockSource::getBlock","0x1c88a14"],["Mob::hurt","0x1e45f90"],["Inventory::addItem","0x1b3e2a8"]];
+  var rows=document.getElementById("rows"),fill=document.getElementById("fill"),pct=document.getElementById("pct"),count=document.getElementById("count");
+  var reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function raw(){var h="0123456789ABCDEF",o="";for(var i=0;i<6;i++){o+=(Math.random()<.3?"??":h[Math.random()*16|0]+h[Math.random()*16|0])+" "}return o}
+  var els=data.map(function(d){var r=document.createElement("div");r.className="row";r.innerHTML='<span class="name">scanning…</span><span class="raw"></span>';r.lastChild.textContent=raw();rows.appendChild(r);return r});
+  function resolve(i){var r=els[i];r.className="row done";r.firstChild.textContent=data[i][0];r.lastChild.textContent=data[i][1];var p=Math.round((i+1)/data.length*100);fill.style.width=p+"%";pct.textContent=p+"%";count.textContent=(i+1)+" found"}
   if(reduce){data.forEach(function(_,i){resolve(i)});return}
   var t=setInterval(function(){els.forEach(function(r){if(r.className==="row")r.lastChild.textContent=raw()})},140);
   data.forEach(function(_,i){setTimeout(function(){resolve(i);if(i===data.length-1)clearInterval(t)},700+i*480)});
